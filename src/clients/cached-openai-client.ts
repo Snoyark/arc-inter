@@ -6,6 +6,22 @@ export interface JSONSchemaResponse<T = any> {
   rawResponse: string;
 }
 
+export interface ImageGenerationResponse {
+  url: string;
+  revised_prompt?: string;
+}
+
+export interface ImageGenerationParams {
+  prompt: string;
+  model?: 'dall-e-2' | 'dall-e-3';
+  n?: number;
+  size?: '256x256' | '512x512' | '1024x1024' | '1792x1024' | '1024x1792';
+  quality?: 'standard' | 'hd';
+  response_format?: 'url' | 'b64_json';
+  style?: 'vivid' | 'natural';
+  user?: string;
+}
+
 export class CachedOpenAIClient {
   private openai: OpenAI;
   private cache: OpenAICache;
@@ -88,6 +104,62 @@ export class CachedOpenAIClient {
       },
       cacheKey
     );
+  }
+
+  async generateImage(params: ImageGenerationParams): Promise<ImageGenerationResponse[]> {
+    // Create a cache key from the image generation parameters
+    const cacheKey = {
+      prompt: params.prompt,
+      model: params.model || 'dall-e-3',
+      size: params.size || '1024x1024',
+      quality: params.quality || 'standard',
+      style: params.style || 'vivid',
+      n: 1
+    };
+
+    return cachedOpenAICall(
+      this.cache,
+      async () => {
+        const response = await this.openai.images.generate({
+          prompt: params.prompt,
+          model: params.model || 'dall-e-3',
+          n: params.n || 1,
+          size: params.size || '1024x1024',
+          quality: params.quality || 'standard',
+          response_format: params.response_format || 'url',
+          style: params.style || 'vivid',
+          user: params.user,
+          output_format: 'png',
+        });
+        if (response.data === undefined) throw new Error('No response from OpenAI');
+        return response.data.map(image => ({
+          url: image.url!,
+          revised_prompt: image.revised_prompt
+        }));
+      },
+      cacheKey
+    );
+  }
+
+  // Generate image based on image details from your flow
+  async generateImageFromDetails(imageDetails: any): Promise<ImageGenerationResponse[]> {
+    // Construct prompt from image details
+    let prompt = 'Create a marketing image based on the name of this flow and the following additional context: ' + ' The name of the flow:' + imageDetails.name + ', The use case of the flow:' + imageDetails.useCase + ', The specific title of the process' + imageDetails.title + ', The specific subtitle of the process' + imageDetails.subtitle + '. This is used to sell a demo of a product.';
+
+    // image details looks like {     
+    // name,
+    // useCase,
+    // title: chapter.title,
+    // subtitle: chapter.subtitle,}
+
+
+    return this.generateImage({
+      prompt: prompt.trim(),
+      model: 'dall-e-3',
+      size: '1024x1024',
+      quality: 'standard',
+      style: 'natural' // More realistic for webpage screenshots
+    });
   }
 
   // Method to clear cache when needed

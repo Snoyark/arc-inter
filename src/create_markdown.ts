@@ -4,10 +4,15 @@ import { get_relevant_info_from_arcade } from './get_relevant_info_from_arcade'
 import { CachedOpenAIClient } from './clients/cached-openai-client'
 import * as Bluebird from 'bluebird'
 import { StepAnalysis, stepAnalysisSchema } from './schemas/step-schema'
-import { generate_image } from './generate_image'
+import { get_image_details } from './get_image_details'
 
 const main = async () => {
   const { file, md_path }: { file: string, md_path: string | undefined } = argv
+
+  if (!file) {
+    throw new Error('Please provide a flow file')
+  }
+
   // get the flow file
   const flow = JSON.parse(fs.readFileSync(file, 'utf8'))
   const steps = await get_relevant_info_from_arcade(flow)
@@ -71,7 +76,7 @@ const main = async () => {
     index += 1
   }
 
-  const markdown_content = await client.chatCompletion({
+  let markdown_content = await client.chatCompletion({
     model: 'gpt-4o',
     messages: [
       {
@@ -85,7 +90,15 @@ const main = async () => {
     ],
   })
 
-  const generated_image = generate_image(flow)
+  const image_metadata = get_image_details(flow)
+  const image_response = await client.generateImageFromDetails(image_metadata)
+  const dl_image_response = await fetch(image_response[0].url)
+  const local_file = './image.png'
+  if (dl_image_response.ok) {
+    fs.writeFileSync(local_file, await dl_image_response.text())
+  }
+
+  markdown_content = `![Marketing image](${local_file})\n\n${markdown_content}`
 
   // write to a markdown file with markdown_content
   fs.writeFileSync(md_path ?? 'output.md', markdown_content)

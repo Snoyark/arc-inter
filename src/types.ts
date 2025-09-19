@@ -43,6 +43,24 @@ export type ImageStep = {
   assetId?: string;
 }
 
+export type ChapterStep = {
+  id: string;
+  type: "CHAPTER";
+  title: string;
+  subtitle: string;
+  theme: string;
+  textAlign: string;
+  showPreviewImage: boolean;
+  showLogo: boolean;
+  paths: {
+    id: string;
+    buttonText: string;
+    buttonColor: string;
+    buttonTextColor: string;
+    pathType: string;
+  }[]
+}
+
 export type VideoStep = {
   id: string;
   type: "VIDEO";
@@ -58,10 +76,10 @@ export type VideoStep = {
   assetId: string;
 }
 
-export type ArcadeStep = ImageStep | VideoStep;
+export type ArcadeStep = ImageStep | VideoStep | ChapterStep;
 
 export type ArcadeFlow = {
   name: string;
-  description: string;
+  useCase: string;
   steps: ArcadeStep[];
 }
