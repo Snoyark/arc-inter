@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "minimist": "^1.2.8",
+    "openai": "^5.20.3",
+    "typescript": "^5.9.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.5.2"
+  }
+}
