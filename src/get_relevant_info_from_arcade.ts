@@ -1,6 +1,6 @@
 import * as fs from 'fs'
 import * as _ from 'lodash'
-import { ArcadeStep, ImageStep, VideoStep } from './types'
+import { ArcadeFlow, ArcadeStep, ImageStep, VideoStep } from './types'
 
 
 const analyze_image_step = (step: ImageStep) => {
@@ -40,16 +40,8 @@ const analyze_video_step = (step: VideoStep, seen_videos: Set<string>) => {
 }
 
 // Figure out what this should return later
-export const get_relevant_info_from_arcade = async (arcade_file_path: string): Promise<any> => {
+export const get_relevant_info_from_arcade = async (flow: ArcadeFlow): Promise<any[]> => {
   // seems like the important parts are the steps, and _maybe_ captured_events
-  let flow;
-  try {
-    flow = JSON.parse(fs.readFileSync(arcade_file_path, 'utf8'))
-  } catch (err) {
-    console.error('Error reading flow file:', err)
-    throw err
-  }
-
   const steps = { flow }
   const seen_videos: Set<string> = new Set()
   return _.map(steps, (step: ArcadeStep) => {

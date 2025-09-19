@@ -4,11 +4,13 @@ import { get_relevant_info_from_arcade } from './get_relevant_info_from_arcade'
 import { CachedOpenAIClient } from './clients/cached-openai-client'
 import * as Bluebird from 'bluebird'
 import { StepAnalysis, stepAnalysisSchema } from './schemas/step-schema'
+import { generate_image } from './generate_image'
 
 const main = async () => {
   const { file, md_path }: { file: string, md_path: string | undefined } = argv
   // get the flow file
-  const steps = await get_relevant_info_from_arcade(file)
+  const flow = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const steps = await get_relevant_info_from_arcade(flow)
   // call openai with it
   const client = new CachedOpenAIClient(undefined, {
     cacheDir: './.openai-cache',
@@ -41,12 +43,35 @@ const main = async () => {
   })
 
   // move the video stuff around
-  // assu
-  for (let step in step_analysis) {
-
+  // assume that some videos don't have any info
+  let index = 0
+  const seen_videos: { [key: string]: any } = {}
+  while (index < step_analysis.length) {
+    const original_step = steps[index]
+    if (original_step.video_url) {
+      const step = step_analysis[index]
+      // has a startTimeFrac and endTimeFrac, and asset_id
+      const asset_id: string = original_step.asset_id
+      if (!(asset_id in seen_videos)) {
+        seen_videos[asset_id] = step.content.video
+      }
+      const start = (Math.ceil(original_step.startTimeFrac * 10) / 10).toFixed(1);
+      const end = (Math.ceil(original_step.endTimeFrac * 10) / 10).toFixed(1);
+      const descriptions = []
+      for (let i = start; i <= end; i += 0.1) {
+        descriptions.push(seen_videos[asset_id][i])
+      }
+      if (step.content.video !== undefined) {
+        step.content.video.overall_description = descriptions.join('\n')
+        step_analysis[index] = step
+      } else {
+        console.log('no video, when we should have had one. Index:', index)
+      }
+    }
+    index += 1
   }
 
-  await client.chatCompletion({
+  const markdown_content = await client.chatCompletion({
     model: 'gpt-4o',
     messages: [
       {
@@ -60,7 +85,8 @@ const main = async () => {
     ],
   })
 
-  let markdown_content = ''
+  const generated_image = generate_image(flow)
+
   // write to a markdown file with markdown_content
   fs.writeFileSync(md_path ?? 'output.md', markdown_content)
 
