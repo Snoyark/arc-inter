@@ -44,6 +44,7 @@ export const get_relevant_info_from_arcade = async (flow: ArcadeFlow): Promise<a
   // seems like the important parts are the steps, and _maybe_ captured_events
   const steps = { flow }
   const seen_videos: Set<string> = new Set()
+  console.log(JSON.stringify(steps))
   return _.map(steps, (step: ArcadeStep) => {
     if (step.type === 'IMAGE') {
       return analyze_image_step(step as ImageStep)

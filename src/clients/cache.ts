@@ -8,8 +8,8 @@ export interface CacheOptions {
 }
 
 export class OpenAICache {
-  private cacheDir: string;
-  private ttlMs: number;
+  cacheDir: string;
+  ttlMs: number;
 
   constructor(options: CacheOptions = {}) {
     this.cacheDir = options.cacheDir || path.join(process.cwd(), '.cache');
@@ -21,17 +21,17 @@ export class OpenAICache {
     }
   }
 
-  private generateCacheKey(input: any): string {
+  generateCacheKey(input: any): string {
     const hash = crypto.createHash('sha256');
     hash.update(JSON.stringify(input, Object.keys(input).sort()));
     return hash.digest('hex');
   }
 
-  private getCachePath(key: string): string {
+  getCachePath(key: string): string {
     return path.join(this.cacheDir, `${key}.json`);
   }
 
-  private isExpired(timestamp: number): boolean {
+  isExpired(timestamp: number): boolean {
     return Date.now() - timestamp > this.ttlMs;
   }
 

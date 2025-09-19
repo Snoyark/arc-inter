@@ -23,8 +23,8 @@ export interface ImageGenerationParams {
 }
 
 export class CachedOpenAIClient {
-  private openai: OpenAI;
-  private cache: OpenAICache;
+  openai: OpenAI;
+  cache: OpenAICache;
 
   constructor(apiKey?: string, cacheOptions?: { cacheDir?: string; ttlMs?: number }) {
     this.openai = new OpenAI({

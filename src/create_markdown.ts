@@ -2,7 +2,7 @@ const argv = require('minimist')(process.argv.slice(2))
 import * as fs from 'fs'
 import { get_relevant_info_from_arcade } from './get_relevant_info_from_arcade'
 import { CachedOpenAIClient } from './clients/cached-openai-client'
-import * as Bluebird from 'bluebird'
+import  { Promise as Bluebird } from 'bluebird'
 import { StepAnalysis, stepAnalysisSchema } from './schemas/step-schema'
 import { get_image_details } from './get_image_details'
 
