@@ -13,7 +13,7 @@ export class OpenAICache {
 
   constructor(options: CacheOptions = {}) {
     this.cacheDir = options.cacheDir || path.join(process.cwd(), '.cache');
-    this.ttlMs = options.ttlMs || 24 * 60 * 60 * 1000; // 24 hours default
+    this.ttlMs = options.ttlMs || 7 * 24 * 60 * 60 * 1000; // 7 days default
 
     // Ensure cache directory exists
     if (!fs.existsSync(this.cacheDir)) {
