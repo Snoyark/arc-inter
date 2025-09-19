@@ -6,6 +6,9 @@ import  { Promise as Bluebird } from 'bluebird'
 import { StepAnalysis, stepAnalysisSchema } from './schemas/step-schema'
 import { get_image_details } from './get_image_details'
 
+import * as dotenv from 'dotenv';
+dotenv.config();
+
 const main = async () => {
   const { file, md_path }: { file: string, md_path: string | undefined } = argv
 
@@ -24,12 +27,29 @@ const main = async () => {
 
   // send each individual step first so we can cache that, and then we can send the summary afterwards without caching
   const step_analysis = await Bluebird.map(steps, async (step: any) => {
+    // return await client.chatCompletion({
+    //    model: 'gpt-4o',
+    //   messages: [
+    //     {
+    //       role: 'system',
+    //       content: `You are analyzing steps from a web automation flow. For VIDEO steps, 
+    //       * describe what happens in 10% increments (0, 0.1, 0.2, etc.). These should be keys in a JSON object that go like 0.0, 0.1, 0.2, etc.
+    //       * provide an overall description in this json object
+    //       * If there is no video, simply return an empty description. 
+    //       For IMAGE steps, provide a description of what is happening.`
+    //     },
+    //     {
+    //       role: 'user',
+    //       content: `Analyze this step: ${JSON.stringify(step)}`
+    //     }
+    //   ],
+    // })
     return await client.chatCompletionWithJsonSchema<StepAnalysis>({
       model: 'gpt-4o',
       messages: [
         {
           role: 'system',
-          content: 'You are analyzing steps from a web automation flow. For VIDEO steps, describe what happens in 10% increments (0, 0.1, 0.2, etc.) and provide an overall description. If there is no video, simply return an empty description. For IMAGE steps, provide a description of what is happening.'
+          content: 'You are analyzing steps from a web automation flow. For VIDEO steps, describe what happens in 10% increments (0, 0.1, 0.2, etc.) and provide an overall description. Video steps are defined by the presence of a video_url. If there is no video_url or image_url, act like a video and return an empty description. For IMAGE steps (steps with an image_url), provide a description of what is happening.'
         },
         {
           role: 'user',
@@ -41,40 +61,41 @@ const main = async () => {
         json_schema: {
           name: 'step_analysis',
           schema: stepAnalysisSchema,
-          strict: true,
+          strict: false,
         }
       }
     })
-  })
+  }, { concurrency: 1 })
 
   // move the video stuff around
   // assume that some videos don't have any info
   let index = 0
   const seen_videos: { [key: string]: any } = {}
-  while (index < step_analysis.length) {
-    const original_step = steps[index]
-    if (original_step.video_url) {
-      const step = step_analysis[index]
-      // has a startTimeFrac and endTimeFrac, and asset_id
-      const asset_id: string = original_step.asset_id
-      if (!(asset_id in seen_videos)) {
-        seen_videos[asset_id] = step.content.video
-      }
-      const start = (Math.ceil(original_step.startTimeFrac * 10) / 10).toFixed(1);
-      const end = (Math.ceil(original_step.endTimeFrac * 10) / 10).toFixed(1);
-      const descriptions = []
-      for (let i = start; i <= end; i += 0.1) {
-        descriptions.push(seen_videos[asset_id][i])
-      }
-      if (step.content.video !== undefined) {
-        step.content.video.overall_description = descriptions.join('\n')
-        step_analysis[index] = step
-      } else {
-        console.log('no video, when we should have had one. Index:', index)
-      }
-    }
-    index += 1
-  }
+  // while (index < step_analysis.length) {
+  //   const original_step = steps[index]
+  //   if (original_step.video_url) {
+  //     const step = step_analysis[index]
+  //     console.log(JSON.stringify(step))
+  //     // has a startTimeFrac and endTimeFrac, and asset_id
+  //     const asset_id: string = original_step.asset_id
+  //     if (!(asset_id in seen_videos)) {
+  //       seen_videos[asset_id] = step.content.video
+  //     }
+  //     const start = (Math.ceil(original_step.startTimeFrac * 10) / 10).toFixed(1);
+  //     const end = (Math.ceil(original_step.endTimeFrac * 10) / 10).toFixed(1);
+  //     const descriptions = []
+  //     for (let i = start; i <= end; i += 0.1) {
+  //       descriptions.push(seen_videos[asset_id][i])
+  //     }
+  //     if (step.content.video !== undefined) {
+  //       step.content.video.overall_description = descriptions.join('\n')
+  //       step_analysis[index] = step
+  //     } else {
+  //       console.log('no video, when we should have had one. Index:', index)
+  //     }
+  //   }
+  //   index += 1
+  // }
 
   let markdown_content = await client.chatCompletion({
     model: 'gpt-4o',
@@ -95,7 +116,8 @@ const main = async () => {
   const dl_image_response = await fetch(image_response[0].url)
   const local_file = './image.png'
   if (dl_image_response.ok) {
-    fs.writeFileSync(local_file, await dl_image_response.text())
+    const image_data = await dl_image_response.arrayBuffer()
+    fs.writeFileSync(local_file, Buffer.from(image_data))
   }
 
   markdown_content = `![Marketing image](${local_file})\n\n${markdown_content}`

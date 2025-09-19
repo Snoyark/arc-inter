@@ -42,17 +42,15 @@ const analyze_video_step = (step: VideoStep, seen_videos: Set<string>) => {
 // Figure out what this should return later
 export const get_relevant_info_from_arcade = async (flow: ArcadeFlow): Promise<any[]> => {
   // seems like the important parts are the steps, and _maybe_ captured_events
-  const steps = { flow }
+  let steps = flow.steps
+  steps = steps.filter(step => step.type === 'IMAGE' || step.type === 'VIDEO')
   const seen_videos: Set<string> = new Set()
-  console.log(JSON.stringify(steps))
   return _.map(steps, (step: ArcadeStep) => {
     if (step.type === 'IMAGE') {
       return analyze_image_step(step as ImageStep)
     } else if (step.type === 'VIDEO') {
       const video_step = analyze_video_step(step as VideoStep, seen_videos)
       return video_step
-    } else {
-      throw new Error(`Unknown step type: ${(step as any).type}`)
     }
   })
 }

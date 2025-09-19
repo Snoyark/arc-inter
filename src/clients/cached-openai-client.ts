@@ -129,7 +129,6 @@ export class CachedOpenAIClient {
           response_format: params.response_format || 'url',
           style: params.style || 'vivid',
           user: params.user,
-          output_format: 'png',
         });
         if (response.data === undefined) throw new Error('No response from OpenAI');
         return response.data.map(image => ({
